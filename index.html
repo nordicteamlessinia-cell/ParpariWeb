@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro Fondo - Conca dei Parpari</title>
+    <style>
+        /* Stili Base (CSS) */
+        :root {
+            --primary: #0ea5e9; /* Azzurro neve */
+            --text-dark: #1e293b;
+            --bg-light: #f8fafc;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Intestazione */
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(rgba(14, 165, 233, 0.8), rgba(30, 41, 59, 0.9)), url('https://images.unsplash.com/photo-1548883354-7622d03aca27?auto=format&fit=crop&q=80') center/cover;
+            color: var(--white);
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        header p {
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        /* Sezioni Comuni */
+        .section-title {
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        /* Meteo Live */
+        .live-weather {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+        .weather-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Previsioni */
+        .forecast-container {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        .forecast-day {
+            min-width: 120px;
+            text-align: center;
+            padding: 15px;
+            background-color: var(--bg-light);
+            border-radius: 8px;
+            flex: 1;
+        }
+        .forecast-day h4 {
+            margin: 0 0 10px 0;
+        }
+
+        /* Telegram */
+        .telegram-container iframe {
+            width: 100%;
+            height: 500px;
+            border: none;
+            border-radius: 8px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Conca dei Parpari</h1>
+            <p>Centro Sci di Fondo - Lessinia</p>
+        </header>
+
+        <div class="card">
+            <h2 class="section-title">🌤️ Condizioni Attuali</h2>
+            <div class="live-weather">
+                <div>
+                    <div>Temperatura</div>
+                    <div class="weather-value" id="current-temp">--°C</div>
+                </div>
+                <div>
+                    <div>Vento</div>
+                    <div class="weather-value" id="current-wind">-- km/h</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="section-title">📅 Previsioni (Prossimi Giorni)</h2>
+            <div class="forecast-container" id="forecast-container">
+                <p>Caricamento meteo in corso...</p>
+            </div>
+        </div>
+
+        <div class="card telegram-container">
+            <h2 class="section-title">📰 Ultime Notizie dalle Piste</h2>
+            <p style="font-size: 0.9rem; color: #666; margin-top: 0;">(Aggiornamenti in tempo reale dai gattisti e gestori)</p>
+            
+            <iframe src="https://t.me/s/nome_del_tuo_canale" title="News Telegram"></iframe>
+        </div>
+
+        <footer>
+            <p>© 2026 Centro Fondo Conca dei Parpari. Dati meteo forniti da Open-Meteo.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Coordinate della Conca dei Parpari (approssimative)
+        const LAT = 45.6179;
+        const LON = 11.0768;
+
+        // Funzione per tradurre i codici meteo in emoji
+        function getWeatherEmoji(code) {
+            if (code === 0) return '☀️'; // Sereno
+            if (code >= 1 && code <= 3) return '⛅'; // Nuvoloso
+            if (code === 45 || code === 48) return '🌫️'; // Nebbia
+            if (code >= 51 && code <= 67) return '🌧️'; // Pioggia
+            if (code >= 71 && code <= 77) return '❄️'; // Neve
+            if (code >= 95) return '⛈️'; // Temporale
+            return '☁️';
+        }
+
+        // Funzione per formattare la data (es. "Lun 5 Mar")
+        function formatDate(dateString) {
+            const options = { weekday: 'short', day: 'numeric', month: 'short' };
+            const date = new Date(dateString);
+            return date.toLocaleDateString('it-IT', options);
+        }
+
+        // Chiamata all'API gratuita di Open-Meteo
+        async function fetchWeather() {
+            try {
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FRome`);
+                const data = await response.json();
+
+                // Aggiorna Meteo Live
+                document.getElementById('current-temp').innerText = `${Math.round(data.current.temperature_2m)}°C`;
+                document.getElementById('current-wind').innerText = `${Math.round(data.current.wind_speed_10m)} km/h`;
+
+                // Aggiorna Previsioni (Prendiamo i primi 4 giorni, escluso oggi)
+                const forecastContainer = document.getElementById('forecast-container');
+                forecastContainer.innerHTML = ''; // Pulisce il testo "Caricamento..."
+
+                for (let i = 1; i <= 4; i++) {
+                    const date = data.daily.time[i];
+                    const maxTemp = Math.round(data.daily.temperature_2m_max[i]);
+                    const minTemp = Math.round(data.daily.temperature_2m_min[i]);
+                    const emoji = getWeatherEmoji(data.daily.weather_code[i]);
+
+                    const dayCard = `
+                        <div class="forecast-day">
+                            <h4>${formatDate(date)}</h4>
+                            <div style="font-size: 2rem;">${emoji}</div>
+                            <div style="margin-top: 10px;">
+                                <span style="color: red;">${maxTemp}°</span> / <span style="color: blue;">${minTemp}°</span>
+                            </div>
+                        </div>
+                    `;
+                    forecastContainer.innerHTML += dayCard;
+                }
+            } catch (error) {
+                console.error("Errore nel caricamento del meteo", error);
+                document.getElementById('forecast-container').innerHTML = "<p>Impossibile caricare le previsioni al momento.</p>";
+            }
+        }
+
+        // Avvia la funzione al caricamento della pagina
+        fetchWeather();
+    </script>
+</body>
+</html>
